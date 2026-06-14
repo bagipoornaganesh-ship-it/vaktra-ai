@@ -1,0 +1,6 @@
+{
+  "name": "Vaktra AI",
+  "description": "A premium landing page for Vaktra AI voice assistant solutions for real estate companies, helping them automate lead qualification and automated bookings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

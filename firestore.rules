@@ -1,0 +1,40 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (explicitly deny everything by default)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ID Format Validation helper
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Helper functions for readability
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Main Lead validation flow (Anti-Update-Gap, strict key protection)
+    function isValidLead(data) {
+      return data.keys().hasAll(['fullName', 'businessEmail', 'phoneNumber', 'accessPreference', 'timestamp'])
+        && data.keys().hasOnly(['fullName', 'businessEmail', 'phoneNumber', 'accessPreference', 'company', 'timestamp'])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 256
+        && data.businessEmail is string && data.businessEmail.size() >= 3 && data.businessEmail.size() <= 256
+        && data.phoneNumber is string && data.phoneNumber.size() >= 3 && data.phoneNumber.size() <= 64
+        && (!('company' in data) || (data.company is string && data.company.size() <= 256))
+        && data.accessPreference is string && data.accessPreference.size() <= 256
+        && data.timestamp == request.time;
+    }
+
+    // Match block for leads collection
+    match /leads/{leadId} {
+      allow create: if isValidId(leadId) && isValidLead(incoming());
+      
+      // Zero-trust restriction: blocking read, list, update, and delete for optimal user privacy.
+      allow read, update, delete: if false;
+    }
+  }
+}
